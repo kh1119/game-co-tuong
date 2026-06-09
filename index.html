@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cờ Tướng Kỳ Vương - Trận Đấu Kinh Điển</title>
+  <meta name="description" content="Chơi cờ tướng online miễn phí, đấu trí với kỳ thủ AI hoặc bạn bè. Hệ thống tính điểm ELO và lưu trữ trận đấu chi tiết.">
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Inter:wght@400;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Top Navigation Header (hidden on auth view, managed by js) -->
+  <header id="app-header" class="hidden">
+    <div class="brand">
+      <h1>Kỳ Vương Cổ Điển</h1>
+      <span>Online</span>
+    </div>
+    <div class="user-nav-info">
+      <div class="nav-profile">
+        <div id="nav-avatar" class="nav-avatar">U</div>
+        <div class="nav-details">
+          <span id="nav-username" class="nav-name">Đang tải...</span>
+          <span id="nav-elo" class="nav-elo">ELO: 1500</span>
+        </div>
+      </div>
+      <button id="btn-logout" class="btn-secondary">Đăng xuất</button>
+    </div>
+  </header>
+
+  <!-- ================= AUTH VIEW ================= -->
+  <div id="view-auth" class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">帥</div>
+        <h2>KỲ VƯƠNG ĐỐI ĐẦU</h2>
+        <p id="auth-subtitle">Đăng nhập tài khoản kỳ thủ của bạn</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="form-login">
+        <div class="form-group">
+          <label for="login-username">TÊN KỲ THỦ (TÀI KHOẢN)</label>
+          <input type="text" id="login-username" required placeholder="Nhập tên đăng nhập...">
+        </div>
+        <div class="form-group">
+          <label for="login-password">MẬT KHẨU</label>
+          <input type="password" id="login-password" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn-primary">Vào Kỳ Đài</button>
+        <button type="button" id="btn-login-guest" class="btn-secondary" style="width: 100%; margin-top: 0.75rem; border-color: var(--accent-gold); color: var(--accent-gold); font-weight: 700;">Chơi Nhanh (Khách)</button>
+        <div class="auth-toggle">
+          Chưa có tài khoản? <a href="#" id="link-show-register">Đăng ký ngay</a>
+        </div>
+      </form>
+
+      <!-- Register Form (hidden initially) -->
+      <form id="form-register" class="hidden">
+        <div class="form-group">
+          <label for="reg-username">TÊN KỲ THỦ</label>
+          <input type="text" id="reg-username" required placeholder="Ví dụ: QuanVu_102">
+        </div>
+        <div class="form-group">
+          <label for="reg-password">MẬT KHẨU</label>
+          <input type="password" id="reg-password" required placeholder="Tối thiểu 6 ký tự">
+        </div>
+        <div class="form-group">
+          <label for="reg-password-confirm">XÁC NHẬN MẬT KHẨU</label>
+          <input type="password" id="reg-password-confirm" required placeholder="Nhập lại mật khẩu">
+        </div>
+        <button type="submit" class="btn-primary">Đăng Ký Kỳ Thủ</button>
+        <div class="auth-toggle">
+          Đã có tài khoản? <a href="#" id="link-show-login">Đăng nhập</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= LOBBY VIEW ================= -->
+  <div id="view-lobby" class="main-container hidden">
+    <!-- Main Left Area -->
+    <div class="lobby-main">
+      <!-- Profile & Stats -->
+      <div class="profile-stats-card">
+        <div id="lobby-avatar" class="stats-avatar">U</div>
+        <div class="stats-summary">
+          <h2 id="lobby-username">Kỳ Thủ Đại Nhân</h2>
+          <p id="lobby-joined">Tham gia kỳ đài: 02/06/2026</p>
+          
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div id="stat-elo" class="stat-val">1500</div>
+              <div class="stat-label">Điểm ELO</div>
+            </div>
+            <div class="stat-item">
+              <div id="stat-played" class="stat-val">0</div>
+              <div class="stat-label">Số Trận Đấu</div>
+            </div>
+            <div class="stat-item">
+              <div id="stat-wins" class="stat-val">0</div>
+              <div class="stat-label">Thắng</div>
+            </div>
+            <div class="stat-item">
+              <div id="stat-winrate" class="stat-val">0%</div>
+              <div class="stat-label">Tỷ Lệ Thắng</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Modes Grid -->
+      <div class="modes-container">
+        <!-- Pass & Play -->
+        <div class="mode-card" data-mode="local">
+          <div class="mode-icon">🤝</div>
+          <h3>Đấu Song Hùng</h3>
+          <p>Chơi cờ tướng offline 2 người trên cùng một thiết bị. Thích hợp đấu giao hữu trực diện.</p>
+          <button class="btn-primary" style="margin-top: auto; width: auto; padding: 0.6rem 1.5rem;">Bắt Đầu</button>
+        </div>
+
+        <!-- Vs Computer -->
+        <div class="mode-card" data-mode="ai">
+          <div class="mode-icon">🤖</div>
+          <h3>Khiêu Chiến AI</h3>
+          <p>Luyện tập cờ tướng cùng Siêu Máy Tính thông minh. Hỗ trợ 3 cấp độ: Dễ, Trung Bình và Khó.</p>
+          <button class="btn-primary" style="margin-top: auto; width: auto; padding: 0.6rem 1.5rem;">Khiêu Chiến</button>
+        </div>
+
+        <!-- Online Matchmaking -->
+        <div class="mode-card" data-mode="online">
+          <div class="mode-icon">⚔️</div>
+          <h3>Đại Hội Kỳ Vương</h3>
+          <p>Tìm kiếm và ghép cặp trực tuyến cùng các đối thủ xứng tầm trong phòng chờ. Tính điểm ELO.</p>
+          <button class="btn-primary" style="margin-top: auto; width: auto; padding: 0.6rem 1.5rem;">Tìm Trận</button>
+        </div>
+      </div>
+
+      <!-- Match History -->
+      <div class="history-card">
+        <h3>Lịch Sử Giao Đấu</h3>
+        <div class="history-table-container">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th>Đối Thủ</th>
+                <th>Chế Độ</th>
+                <th>Kết Quả</th>
+                <th>Số Nước Đi</th>
+                <th>Biến Động ELO</th>
+              </tr>
+            </thead>
+            <tbody id="history-rows-container">
+              <!-- Rendered via JS -->
+              <tr>
+                <td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                  Chưa có lịch sử đấu. Hãy bắt đầu trận đầu tiên!
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Right Area -->
+    <div class="lobby-sidebar">
+      <!-- Active Players -->
+      <div class="sidebar-card">
+        <h3>Kỳ Thủ Đang Online (<span id="online-count">0</span>)</h3>
+        <div id="lobby-online-players" class="lobby-players-list">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+      <!-- Global Chat Room -->
+      <div class="sidebar-card chat-card">
+        <h3>Lobby Chat Toàn Cầu</h3>
+        <div id="lobby-chat-messages" class="chat-messages">
+          <!-- Rendered via JS -->
+        </div>
+        <div class="chat-input-wrapper">
+          <input type="text" id="lobby-chat-input" placeholder="Gửi tin nhắn hoặc thách đấu..." autocomplete="off">
+          <button id="btn-lobby-chat-send">Gửi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GAME ROOM VIEW ================= -->
+  <div id="view-game" class="game-room-container hidden">
+    <!-- Left Column: Game controls & info -->
+    <div class="game-sidebar">
+      <div class="match-info-card">
+        <div id="match-mode-title" class="match-mode-title">ĐANG KHAI CUỘC</div>
+        
+        <!-- Player 2 (Black) -->
+        <div id="panel-player-black" class="player-panel">
+          <div class="player-panel-left">
+            <span class="player-color-dot black"></span>
+            <div>
+              <div id="game-player-black-name" class="player-panel-name">Đối Thủ</div>
+              <div id="game-player-black-elo" class="player-panel-elo">ELO: 1500</div>
+            </div>
+          </div>
+          <div id="timer-player-black" class="player-timer">10:00</div>
+        </div>
+
+        <!-- Active Check Warning -->
+        <div id="check-alert" class="game-status-alert hidden">⚠️ ĐANG BỊ CHIẾU TƯỚNG!</div>
+
+        <!-- Player 1 (Red - User) -->
+        <div id="panel-player-red" class="player-panel active">
+          <div class="player-panel-left">
+            <span class="player-color-dot red"></span>
+            <div>
+              <div id="game-player-red-name" class="player-panel-name">Kỳ Thủ</div>
+              <div id="game-player-red-elo" class="player-panel-elo">ELO: 1500</div>
+            </div>
+          </div>
+          <div id="timer-player-red" class="player-timer">10:00</div>
+        </div>
+      </div>
+
+      <!-- Live Moves Log -->
+      <div class="moves-log-card">
+        <h4 style="margin-bottom: 0.5rem; font-size: 0.9rem; border-left: 2px solid var(--accent-gold); padding-left: 0.4rem;">BIÊN BẢN TRẬN ĐẤU</h4>
+        <div class="moves-list-header" style="display: grid; grid-template-columns: 40px 1fr 1fr; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.25rem; font-weight: bold; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 2px; text-align: center;">
+          <span>Stt</span>
+          <span>Bên Đỏ</span>
+          <span>Bên Đen</span>
+        </div>
+        <div id="game-moves-log" class="moves-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="game-controls-wrapper">
+        <button id="btn-game-undo">Xin Đi Lại (Undo)</button>
+        <button id="btn-game-draw">Đề Nghị Hòa</button>
+        <button id="btn-game-resign" class="btn-danger-game">Nhận Thua (Resign)</button>
+        <button id="btn-game-leave" style="margin-top: 0.5rem; border-color: rgba(255,255,255,0.2);">Rời Phòng Đấu</button>
+      </div>
+    </div>
+
+    <!-- Center Column: The board -->
+    <div class="board-center-frame">
+      <div id="board-container" class="board-container">
+        <!-- SVG Grid Lines (Exactly 8x9 cells / 9x10 intersections) -->
+        <svg viewBox="0 0 800 900" class="board-svg-grid">
+          <defs>
+            <!-- Gold grid lines gradient for premium feel -->
+            <linearGradient id="grid-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#b88f4e" />
+              <stop offset="50%" stop-color="#ebd2a7" />
+              <stop offset="100%" stop-color="#a67c37" />
+            </linearGradient>
+            
+            <filter id="line-shadow" x="-5%" y="-5%" width="110%" height="110%">
+              <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000" flood-opacity="0.6" />
+            </filter>
+          </defs>
+
+          <g stroke="#cfa15c" stroke-width="2.5" fill="none">
+            <!-- Outer border -->
+            <rect x="0" y="0" width="800" height="900" stroke-width="5" />
+            <rect x="8" y="8" width="784" height="884" stroke-width="1.5" opacity="0.6" />
+
+            <!-- Horizontal Lines -->
+            <line x1="0" y1="100" x2="800" y2="100" />
+            <line x1="0" y1="200" x2="800" y2="200" />
+            <line x1="0" y1="300" x2="800" y2="300" />
+            <line x1="0" y1="400" x2="800" y2="400" />
+            <!-- River gap: y=400 to y=500 -->
+            <line x1="0" y1="500" x2="800" y2="500" />
+            <line x1="0" y1="600" x2="800" y2="600" />
+            <line x1="0" y1="700" x2="800" y2="700" />
+            <line x1="0" y1="800" x2="800" y2="800" />
+
+            <!-- Vertical Lines (Inner lines stop at river banks y=400 & y=500) -->
+            <!-- Columns: 0, 100, 200, 300, 400, 500, 600, 700, 800 -->
+            <!-- Column 0 & 800 (Outer boundaries) go all the way -->
+            <line x1="0" y1="0" x2="0" y2="900" />
+            <line x1="800" y1="0" x2="800" y2="900" />
+
+            <!-- Column 100 -->
+            <line x1="100" y1="0" x2="100" y2="400" />
+            <line x1="100" y1="500" x2="100" y2="900" />
+            
+            <!-- Column 200 -->
+            <line x1="200" y1="0" x2="200" y2="400" />
+            <line x1="200" y1="500" x2="200" y2="900" />
+
+            <!-- Column 300 -->
+            <line x1="300" y1="0" x2="300" y2="400" />
+            <line x1="300" y1="500" x2="300" y2="900" />
+
+            <!-- Column 400 -->
+            <line x1="400" y1="0" x2="400" y2="400" />
+            <line x1="400" y1="500" x2="400" y2="900" />
+
+            <!-- Column 500 -->
+            <line x1="500" y1="0" x2="500" y2="400" />
+            <line x1="500" y1="500" x2="500" y2="900" />
+
+            <!-- Column 600 -->
+            <line x1="600" y1="0" x2="600" y2="400" />
+            <line x1="600" y1="500" x2="600" y2="900" />
+
+            <!-- Column 700 -->
+            <line x1="700" y1="0" x2="700" y2="400" />
+            <line x1="700" y1="500" x2="700" y2="900" />
+
+            <!-- Palace Diagonals (Cung cấm) -->
+            <!-- Black Palace: row 0-2 (y=0 to 200), col 3-5 (x=300 to 500) -->
+            <line x1="300" y1="0" x2="500" y2="200" />
+            <line x1="500" y1="0" x2="300" y2="200" />
+            
+            <!-- Red Palace: row 7-9 (y=700 to 900), col 3-5 (x=300 to 500) -->
+            <line x1="300" y1="700" x2="500" y2="900" />
+            <line x1="500" y1="700" x2="300" y2="900" />
+
+            <!-- Star markings (Starting indicators for Pawns and Cannons) -->
+            <!-- Helper paths for corners: bracket templates -->
+            <!-- Black Cannons: (100, 200), (700, 200) -->
+            <!-- Red Cannons: (100, 700), (700, 700) -->
+            <!-- Black Pawns: (0,300), (200,300), (400,300), (600,300), (800,300) -->
+            <!-- Red Pawns: (0,600), (200,600), (400,600), (600,600), (800,600) -->
+            
+            <!-- Left Side boundary Pawns (only right brackets) -->
+            <!-- (0, 300) -->
+            <path d="M 15 295 L 5 295 L 5 285" />
+            <path d="M 15 305 L 5 305 L 5 315" />
+            <!-- (0, 600) -->
+            <path d="M 15 595 L 5 595 L 5 585" />
+            <path d="M 15 605 L 5 605 L 5 615" />
+
+            <!-- Right Side boundary Pawns (only left brackets) -->
+            <!-- (800, 300) -->
+            <path d="M 785 295 L 795 295 L 795 285" />
+            <path d="M 785 305 L 795 305 L 795 315" />
+            <!-- (800, 600) -->
+            <path d="M 785 595 L 795 595 L 795 585" />
+            <path d="M 785 605 L 795 605 L 795 615" />
+
+            <!-- Inner Pawns (all 4 brackets) -->
+            <!-- (200, 300) -->
+            <path d="M 185 295 L 195 295 L 195 285" /><path d="M 215 295 L 205 295 L 205 285" />
+            <path d="M 185 305 L 195 305 L 195 315" /><path d="M 215 305 L 205 305 L 205 315" />
+            <!-- (400, 300) -->
+            <path d="M 385 295 L 395 295 L 395 285" /><path d="M 415 295 L 405 295 L 405 285" />
+            <path d="M 385 305 L 395 305 L 395 315" /><path d="M 415 305 L 405 305 L 405 315" />
+            <!-- (600, 300) -->
+            <path d="M 585 295 L 595 295 L 595 285" /><path d="M 615 295 L 605 295 L 605 285" />
+            <path d="M 585 305 L 595 305 L 595 315" /><path d="M 615 305 L 605 305 L 605 315" />
+
+            <!-- (200, 600) -->
+            <path d="M 185 595 L 195 595 L 195 585" /><path d="M 215 595 L 205 595 L 205 585" />
+            <path d="M 185 605 L 195 605 L 195 615" /><path d="M 215 605 L 205 605 L 205 615" />
+            <!-- (400, 600) -->
+            <path d="M 385 595 L 395 595 L 395 585" /><path d="M 415 595 L 405 595 L 405 585" />
+            <path d="M 385 605 L 395 605 L 395 615" /><path d="M 415 605 L 405 605 L 405 615" />
+            <!-- (600, 600) -->
+            <path d="M 585 595 L 595 595 L 595 585" /><path d="M 615 595 L 605 595 L 605 585" />
+            <path d="M 585 605 L 595 605 L 595 615" /><path d="M 615 605 L 605 605 L 605 615" />
+
+            <!-- Cannons (all 4 brackets) -->
+            <!-- Black: (100, 200) -->
+            <path d="M 85 195 L 95 195 L 95 185" /><path d="M 115 195 L 105 195 L 105 185" />
+            <path d="M 85 205 L 95 205 L 95 215" /><path d="M 115 205 L 105 205 L 105 215" />
+            <!-- Black: (700, 200) -->
+            <path d="M 685 195 L 695 195 L 695 185" /><path d="M 715 195 L 705 195 L 705 185" />
+            <path d="M 685 205 L 695 205 L 695 215" /><path d="M 715 205 L 705 205 L 705 215" />
+            
+            <!-- Red: (100, 700) -->
+            <path d="M 85 695 L 95 695 L 95 685" /><path d="M 115 695 L 105 695 L 105 685" />
+            <path d="M 85 705 L 95 705 L 95 715" /><path d="M 115 705 L 105 705 L 105 715" />
+            <!-- Red: (700, 700) -->
+            <path d="M 685 695 L 695 695 L 695 685" /><path d="M 715 695 L 705 695 L 705 685" />
+            <path d="M 685 705 L 695 705 L 695 715" /><path d="M 715 705 L 705 705 L 705 715" />
+          </g>
+
+          <!-- River Texts (楚河 漢界 - SỞ HÀ HÁN GIỚI) -->
+          <g fill="#cfa15c" font-family="'Ma Shan Zheng', 'KaiTi', 'STKaiti', sans-serif" font-weight="800" opacity="0.8">
+            <!-- Chinese Texts -->
+            <text x="180" y="460" font-size="46" text-anchor="middle" dominant-baseline="central" letter-spacing="10">楚河</text>
+            <text x="620" y="460" font-size="46" text-anchor="middle" dominant-baseline="central" letter-spacing="10">漢界</text>
+            
+            <!-- Latin/Vietnamese Labels -->
+            <text x="180" y="490" font-size="12" text-anchor="middle" letter-spacing="2" opacity="0.6">SÔNG SỞ HÀ</text>
+            <text x="620" y="490" font-size="12" text-anchor="middle" letter-spacing="2" opacity="0.6">BIÊN HÁN GIỚI</text>
+          </g>
+        </svg>
+
+        <!-- Dynamic Pieces and Highlights are placed inside this absolute container -->
+        <div id="board-pieces-layer" class="board-pieces-layer">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Room Chat (for simulated/online play) -->
+    <div class="game-sidebar">
+      <div class="sidebar-card game-chat-card">
+        <h3 id="game-chat-title">Phòng Trò Chuyện Trận Đấu</h3>
+        <div id="game-chat-messages" class="chat-messages">
+          <!-- Chat messages of simulated game opponent -->
+        </div>
+        <div class="chat-input-wrapper">
+          <input type="text" id="game-chat-input" placeholder="Nhắn tin cho đối thủ..." autocomplete="off">
+          <button id="btn-game-chat-send">Gửi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DIALOG / MODAL POPUPS ================= -->
+  <!-- Matchmaking Overlay -->
+  <div id="modal-matchmaking" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 380px;">
+      <h2 style="font-size: 1.5rem;">ĐANG TÌM ĐỐI THỦ</h2>
+      <div class="auth-logo" style="animation: pulseGold 1.5s infinite; font-size: 2.5rem; margin: 1rem 0;">⚔️</div>
+      <p id="matchmaking-status-text">Đang tìm kỳ thủ cùng cấp độ ELO...</p>
+      <div class="player-panel" style="background: rgba(0,0,0,0.2); justify-content: center; gap: 1rem; border: none;">
+        <span class="player-status-dot online" style="animation: pulseGold 1s infinite;"></span>
+        <span id="matchmaking-timer">Thời gian: 0s</span>
+      </div>
+      <button id="btn-cancel-matchmaking" class="btn-primary" style="background: #333; color: #fff; margin-top: 1rem; box-shadow: none;">Hủy Tìm Trận</button>
+    </div>
+  </div>
+
+  <!-- Match End Modal -->
+  <div id="modal-match-end" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h2 id="match-end-title">KẾT QUẢ TRẬN ĐẤU</h2>
+      <div id="match-end-icon" style="font-size: 4rem; margin: 1rem 0;">🏆</div>
+      <p id="match-end-desc" style="font-size: 1.1rem; font-weight: 500;"></p>
+      <p id="match-end-elo-change" style="color: var(--accent-gold); font-weight: 700; font-size: 1.2rem;"></p>
+      <div class="modal-buttons">
+        <button id="btn-match-end-lobby" class="modal-btn-confirm">Quay Lại Sảnh Chờ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load JS files -->
+  <script src="pieces.js"></script>
+  <script src="rules.js"></script>
+  <script src="ai.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

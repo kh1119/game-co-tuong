@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  game-co-tuong:
+    build: .
+    container_name: game_co_tuong
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/usr/share/nginx/html
+    restart: always
